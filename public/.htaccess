@@ -1,0 +1,11 @@
+Options -Indexes
+DirectoryIndex index.php
+
+# Block direct access to sensitive directories
+<FilesMatch "\.(sql|log|env|sh|md)$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Symlink module directories into public
+# (Add Apache Alias or use include paths as configured in config.php)
