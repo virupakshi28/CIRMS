@@ -1,163 +1,244 @@
-# CyberShield IMS — PHP/MySQL RBAC Incident Management System
+CIRMS - Cyber Incident Response Management System
 
-## Stack
-- **Backend:** PHP 8.1+
-- **Database:** MySQL 8.0+
-- **Frontend:** Vanilla JS, CSS (dark enterprise theme)
-- **No frameworks** — pure PHP, PDO, sessions
+A web-based system for managing, tracking, and monitoring cybersecurity incidents. Built with PHP, MySQL, HTML, CSS, and JavaScript, with role-based access control (RBAC), secure authentication, analyst assignment, and audit logging.
 
----
+Features
 
-## Project Structure
 
-```
-php-rbac-project/
-├── sql/
-│   └── schema.sql              ← Run this first to create DB + seed admin
-├── includes/
-│   ├── config.php              ← DB credentials, app settings
-│   ├── db.php                  ← PDO singleton
-│   ├── auth.php                ← Auth class (login, session, RBAC)
-│   ├── helpers.php             ← Utilities (CSRF, flash, badges, etc.)
-│   └── layout/
-│       └── sidebar.php         ← Role-aware sidebar nav
-├── assets/
-│   ├── css/style.css           ← Full dark enterprise stylesheet
-│   └── js/
-├── modules/
-│   ├── user/                   ← User module pages
-│   ├── analyst/                ← Analyst module pages
-│   └── admin/                  ← Admin module pages
-└── public/                       ← Web root (point Apache/Nginx here)
-    ├── index.php               ← Public landing page
-    ├── login.php               ← Login
-    ├── register.php            ← Public sign-up (creates User role)
-    ├── logout.php
-    ├── dashboard.php           ← Role-adaptive dashboard
-    ├── user/                   ← User-facing pages
-    ├── analyst/                ← Analyst-facing pages
-    └── admin/                  ← Admin-facing pages
-```
 
----
 
-## Setup Instructions
 
-### 1. Database Setup
+Secure authentication: register, log in, log out, and reset a forgotten password
 
-```sql
--- In MySQL / phpMyAdmin, run:
-SOURCE /path/to/php-rbac-project/sql/schema.sql;
-```
 
-This creates the database, all tables, and a default Admin account.
 
-### 2. Configure Environment
+Role-based access control: pages and actions are restricted by user role, with an unauthorized page for blocked access
 
-Copy `.env.example` to `.env` and set the database and application values for your environment.
-The application reads these variables through `includes/config.php`.
 
-Common variables:
 
-```text
+Incident reporting: users can report incidents, view their own incidents, and open incident details
+
+
+
+Analyst assignment: incidents can be assigned to analysts for investigation
+
+
+
+Audit logging: important actions are recorded for accountability
+
+
+
+Incident tracking and monitoring: follow the status of incidents from report to resolution
+
+
+
+Chatbot integration: chat history is stored in the database (see CHATBOT_INTEGRATION.md)
+
+
+
+Tech Stack
+
+
+
+
+
+
+
+Layer
+
+
+
+Technology
+
+
+
+
+
+Backend
+
+
+
+PHP (PDO)
+
+
+
+
+
+Database
+
+
+
+MySQL / MariaDB
+
+
+
+
+
+Frontend
+
+
+
+HTML, CSS, JavaScript
+
+
+
+
+
+Local server
+
+
+
+XAMPP, or PHP's built-in server
+
+
+
+Project Structure
+
+.
+├── assets/             Static files (CSS, JS, images)
+├── includes/           Config, database connection, and helper functions
+├── modules/            Application logic by feature
+├── public/             Web root: login, register, dashboards, user pages
+│   ├── user/           Pages for reporting and viewing incidents
+│   └── uploads/        Uploaded files (not tracked by Git)
+├── sql/                Database scripts
+│   ├── schema.sql
+│   ├── password_reset.sql
+│   └── chat_history.sql
+├── .env.example        Example environment settings
+├── CHATBOT_INTEGRATION.md
+└── LICENSE
+
+
+
+Requirements
+
+
+
+
+
+PHP 8.0 or newer
+
+
+
+MySQL or MariaDB
+
+
+
+A web server (Apache via XAMPP, or PHP's built-in server)
+
+
+
+Setup
+
+
+
+1. Clone the repository
+
+git clone https://github.com/virupakshi28/CIRMS.git
+cd CIRMS
+
+
+
+2. Create the database
+
+Create a database named rbac_incident_db, then import the SQL files in this order:
+
+mysql -u root -p -e "CREATE DATABASE rbac_incident_db CHARACTER SET utf8mb4;"
+mysql -u root -p rbac_incident_db < sql/schema.sql
+mysql -u root -p rbac_incident_db < sql/password_reset.sql
+mysql -u root -p rbac_incident_db < sql/chat_history.sql
+
+You can also import them through phpMyAdmin (select the database, click Import, and upload each file).
+
+3. Configure the environment
+
+Copy the example file and edit it with your own values:
+
+cp .env.example .env
+
+On Windows PowerShell use Copy-Item .env.example .env.
+
+APP_ENV=development
+APP_NAME=CIRMS
+BASE_URL=http://localhost:8000/
+
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_USER=your_mysql_user
-DB_PASS=your_mysql_password
+DB_USER=root
+DB_PASS=
 DB_NAME=rbac_incident_db
-BASE_URL=http://localhost:8000/
-APP_ENV=development
+DB_CHARSET=utf8mb4
+
+SESSION_LIFETIME=3600
 MAIL_TEST_MODE=true
-```
+MAIL_FROM=noreply@example.com
+MAIL_FROM_NAME=CIRMS System
 
-Do not commit `.env`. Set `APP_ENV=production` and `MAIL_TEST_MODE=false` only on the deployed server.
+The .env file holds your real settings and is ignored by Git, so it is never uploaded.
 
-### 3. Deploy to Web Server
+4. Run the application
 
-**Option A — XAMPP/WAMP (local):**
-```
-Copy php-rbac-project/ → C:/xampp/htdocs/rbac-incident-system/
-Visit: http://localhost/rbac-incident-system/public/
-```
+Using PHP's built-in server:
 
-**Option B — Apache VirtualHost:**
-```apache
-<VirtualHost *:80>
-    DocumentRoot /var/www/html/rbac-incident-system/public
-    ServerName cybershield.local
-    <Directory /var/www/html/rbac-incident-system>
-        AllowOverride All
-        Require all granted
-    </Directory>
-</VirtualHost>
-```
+php -S localhost:8000 -t public
 
-**Option C — PHP Built-in Server (dev only):**
-```bash
-cd php-rbac-project/public
-php -S localhost:8000
-# Visit: http://localhost:8000
-```
+Then open http://localhost:8000/ in your browser.
 
-### 4. Create the Initial Admin
+Using XAMPP: place the project in htdocs, start Apache and MySQL, and set BASE_URL in .env to match the project's URL.
 
-The database schema intentionally does not include a default password.
-Create an admin account through MySQL using a bcrypt hash generated by PHP:
+Security Notes
 
-```bash
-php -r "echo password_hash('A-STRONG-UNIQUE-PASSWORD', PASSWORD_BCRYPT, ['cost' => 12]), PHP_EOL;"
-```
 
-Then insert the returned hash:
 
-```sql
-INSERT INTO users (username, email, password_hash, role)
-VALUES ('admin', 'admin@example.com', '$2y$...', 'admin');
-```
 
----
 
-## Roles & Permissions
+Database queries use PDO with prepared statements.
 
-| Feature                     | Admin | Analyst | User |
-|-----------------------------|-------|---------|------|
-| View Dashboard              | ✅    | ✅      | ✅   |
-| Report Incident             | ✅    | ❌      | ✅   |
-| View Own Incidents          | ✅    | ❌      | ✅   |
-| View All Incidents          | ✅    | ✅      | ❌   |
-| Update Incident Status      | ✅    | ✅      | ❌   |
-| Assign Incidents to Analyst | ✅    | ✅      | ❌   |
-| Create User/Analyst Account | ✅    | ❌      | ❌   |
-| Manage All Accounts         | ✅    | ❌      | ❌   |
-| View Audit Log              | ✅    | ❌      | ❌   |
 
----
 
-## Incident Types
-`phishing`, `malware`, `ddos`, `data_breach`, `unauthorized_access`, `ransomware`, `social_engineering`, `other`
+Session cookies are set to HttpOnly and SameSite=Strict, and Secure is enabled over HTTPS.
 
-## Severity Levels
-`low` → `medium` → `high` → `critical`
 
-## Status Workflow
-`open` → `in_progress` → `resolved` → `closed`
 
----
+Never commit your real .env file or any file containing passwords or API keys.
 
-## Security Features
 
-- CSRF tokens on all forms
-- Password hashing with `bcrypt` (cost 12)
-- Session regeneration on login
-- Prepared statements (PDO) — no SQL injection
-- Role enforcement on every page
-- Audit log for all key actions
-- `htmlspecialchars` on all output (XSS protection)
 
----
+Before deploying, set APP_ENV=production, use a strong database password, and turn off mail test mode only when real mail is configured.
 
-## PHP Requirements
 
-- PHP 8.1+
-- Extensions: `pdo`, `pdo_mysql`, `mbstring`, `json`
-- MySQL 8.0+ or MariaDB 10.6+
+
+Contributing
+
+
+
+
+
+Fork the repository
+
+
+
+Create a branch: git checkout -b feature/your-feature
+
+
+
+Commit your changes: git commit -m "Add your feature"
+
+
+
+Push the branch: git push origin feature/your-feature
+
+
+
+Open a pull request
+
+
+
+License
+
+This project is licensed under the terms in the LICENSE file.
+
+Author
+
+Developed by virupakshi28.
