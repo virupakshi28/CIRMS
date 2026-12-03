@@ -24,55 +24,71 @@ A web-based system for managing, tracking, and monitoring cybersecurity incident
 ## Project Structure
 
 ```
-php-rbac-project/
-├── sql/
-│   └── schema.sql              ← Run this first to create DB + seed admin
-├── includes/
-│   ├── config.php              ← DB credentials, app settings
-│   ├── db.php                  ← PDO singleton
-│   ├── auth.php                ← Auth class (login, session, RBAC)
-│   ├── helpers.php             ← Utilities (CSRF, flash, badges, etc.)
-│   └── layout/
-│       └── sidebar.php         ← Role-aware sidebar nav
-├── assets/
-│   ├── css/style.css           ← Full dark enterprise stylesheet
-│   └── js/
-├── modules/
-│   ├── user/                   ← User module pages
-│   ├── analyst/                ← Analyst module pages
-│   └── admin/                  ← Admin module pages
-└── public/                       ← Web root (point Apache/Nginx here)
-    ├── index.php               ← Public landing page
-    ├── login.php               ← Login
-    ├── register.php            ← Public sign-up (creates User role)
-    ├── logout.php
-    ├── dashboard.php           ← Role-adaptive dashboard
-    ├── user/                   ← User-facing pages
-    ├── analyst/                ← Analyst-facing pages
-    └── admin/                  ← Admin-facing pages
+.
+├── assets/             Static files (CSS, JS, images)
+├── includes/           Config, database connection, and helper functions
+├── modules/            Application logic by feature
+├── public/             Web root: login, register, dashboards, user pages
+│   ├── user/           Pages for reporting and viewing incidents
+│   └── uploads/        Uploaded files (not tracked by Git)
+├── sql/                Database scripts
+│   ├── schema.sql
+│   ├── password_reset.sql
+│   └── chat_history.sql
+├── .env.example        Example environment settings
+├── CHATBOT_INTEGRATION.md
+└── LICENSE
 ```
 
----
+## Requirements
 
-## Setup Instructions
+- PHP 8.0 or newer
+- MySQL or MariaDB
+- A web server (Apache via XAMPP, or PHP's built-in server)
 
-### 1. Database Setup
+## Setup
 
-```sql
--- In MySQL / phpMyAdmin, run:
-SOURCE /path/to/php-rbac-project/sql/schema.sql;
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/virupakshi28/CIRMS.git
+cd CIRMS
 ```
 
-This creates the database, all tables, and a default Admin account.
+### 2. Create the database
 
-### 2. Configure Environment
+From the project root, import `sql/schema.sql`. It creates the `rbac_incident_db` database and all required tables, including the password-reset and chat-history tables. You do not need to import the other SQL files for a fresh installation.
 
-Copy `.env.example` to `.env` and set the database and application values for your environment.
-The application reads these variables through `includes/config.php`.
+On macOS or Linux:
+```bash
+mysql -u root -p < sql/schema.sql
+```
 
-Common variables:
+On Windows with XAMPP, first start MySQL in the XAMPP Control Panel. In PowerShell, run:
 
-```text
+```powershell
+cmd.exe /c '"C:\xampp\mysql\bin\mysql.exe" -u root -p < "sql\schema.sql"'
+```
+
+Run this from the project root. If XAMPP is installed in a different folder, update the path to `mysql.exe`. When prompted, enter your MySQL password; for a default XAMPP installation with a blank root password, press Enter.
+
+Alternatively, open `http://localhost/phpmyadmin`, create a database named `rbac_incident_db` if needed, select it, then click **Import** and upload `sql/schema.sql`.
+
+### 3. Configure the environment
+
+Copy the example file and edit it with your own values:
+
+```bash
+cp .env.example .env
+```
+
+On Windows PowerShell use `Copy-Item .env.example .env`.
+
+```env
+APP_ENV=development
+APP_NAME=CIRMS
+BASE_URL=http://localhost:8000/
+
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_USER=root
@@ -96,56 +112,29 @@ Using PHP's built-in server:
 php -S localhost:8000 -t public
 ```
 
-Then insert the returned hash:
+Then open `http://localhost:8000/` in your browser.
 
-```sql
-INSERT INTO users (username, email, password_hash, role)
-VALUES ('admin', 'admin@example.com', '$2y$...', 'admin');
-```
+Using XAMPP: configure Apache's document root (or a virtual host) to point to the project's `public/` directory, then start Apache and MySQL. Set `BASE_URL` in `.env` to the URL mapped to that directory (for example, `http://localhost/`). Do not use the project root as the document root; it contains configuration and SQL files that should not be served publicly.
 
----
+## Security Notes
 
-## Roles & Permissions
+- Database queries use PDO with prepared statements.
+- Session cookies are set to `HttpOnly` and `SameSite=Strict`, and `Secure` is enabled over HTTPS.
+- Never commit your real `.env` file or any file containing passwords or API keys.
+- Before deploying, set `APP_ENV=production`, use a strong database password, and turn off mail test mode only when real mail is configured.
 
-| Feature                     | Admin | Analyst | User |
-|-----------------------------|-------|---------|------|
-| View Dashboard              | ✅    | ✅      | ✅   |
-| Report Incident             | ✅    | ❌      | ✅   |
-| View Own Incidents          | ✅    | ❌      | ✅   |
-| View All Incidents          | ✅    | ✅      | ❌   |
-| Update Incident Status      | ✅    | ✅      | ❌   |
-| Assign Incidents to Analyst | ✅    | ✅      | ❌   |
-| Create User/Analyst Account | ✅    | ❌      | ❌   |
-| Manage All Accounts         | ✅    | ❌      | ❌   |
-| View Audit Log              | ✅    | ❌      | ❌   |
+## Contributing
 
----
+1. Fork the repository
+2. Create a branch: `git checkout -b feature/your-feature`
+3. Commit your changes: `git commit -m "Add your feature"`
+4. Push the branch: `git push origin feature/your-feature`
+5. Open a pull request
 
-## Incident Types
-`phishing`, `malware`, `ddos`, `data_breach`, `unauthorized_access`, `ransomware`, `social_engineering`, `other`
+## License
 
-## Severity Levels
-`low` → `medium` → `high` → `critical`
+This project is licensed under the terms in the [LICENSE](LICENSE) file.
 
-## Status Workflow
-`open` → `in_progress` → `resolved` → `closed`
+## Author
 
----
-
-## Security Features
-
-- CSRF tokens on all forms
-- Password hashing with `bcrypt` (cost 12)
-- Session regeneration on login
-- Prepared statements (PDO) — no SQL injection
-- Role enforcement on every page
-- Audit log for all key actions
-- `htmlspecialchars` on all output (XSS protection)
-
----
-
-## PHP Requirements
-
-- PHP 8.1+
-- Extensions: `pdo`, `pdo_mysql`, `mbstring`, `json`
-- MySQL 8.0+ or MariaDB 10.6+
+Developed by [virupakshi28](https://github.com/virupakshi28).
